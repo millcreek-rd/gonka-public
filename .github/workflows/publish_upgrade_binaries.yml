@@ -1,5 +1,6 @@
-# Build chain upgrade zips to product-science/race-releases and/or a
-# devshardd host zip as a GitHub Release on this repo (gonka-ai/gonka).
+# FORK PATCH (millcreek-rd/gonka-public): chain upgrade zips and the devshardd
+# host zip are published as GitHub Releases on THIS repo, not on
+# product-science/race-releases. Do not merge or push this commit to gonka-ai.
 #
 # Tag push uses the workflow file on the tagged commit (not main).
 # Host tags (release/devshard/vX.Y.Z or release/vA.B.C-devshard-vX.Y.Z) publish
@@ -173,16 +174,6 @@ jobs:
             --binary-version "$DEVSHARD_BINARY_VERSION" \
             --docker-image devshardd-builder:latest
 
-      - name: Generate GitHub App Installation Token for release
-        if: steps.skip.outputs.skip != 'true' && (steps.meta.outputs.build_inference_chain == 'true' || steps.meta.outputs.build_dapi == 'true' || steps.meta.outputs.build_edge_api == 'true')
-        id: get_release_token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          owner: product-science
-          repositories: race-releases
-
       - name: Collect chain zip paths
         id: chain_files
         if: steps.skip.outputs.skip != 'true' && (steps.meta.outputs.build_inference_chain == 'true' || steps.meta.outputs.build_dapi == 'true' || steps.meta.outputs.build_edge_api == 'true')
@@ -195,12 +186,12 @@ jobs:
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
-      - name: Create chain release in race-releases
+      - name: Create chain release in this repository
         if: steps.skip.outputs.skip != 'true' && (steps.meta.outputs.build_inference_chain == 'true' || steps.meta.outputs.build_dapi == 'true' || steps.meta.outputs.build_edge_api == 'true')
         uses: softprops/action-gh-release@v2
         with:
-          token: ${{ steps.get_release_token.outputs.token }}
-          repository: product-science/race-releases
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
           tag_name: ${{ steps.meta.outputs.race_releases_tag }}
           name: Release ${{ steps.meta.outputs.race_releases_tag }}
           body: |
